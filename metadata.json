@@ -1,0 +1,10 @@
+{
+  "name": "J.A.R.V.I.S. — Assistente Pessoal",
+  "description": "Assistente pessoal de inteligência artificial inspirado no J.A.R.V.I.S., com ativação por voz e palma, base de dados pessoal com calendário e central de integrações.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

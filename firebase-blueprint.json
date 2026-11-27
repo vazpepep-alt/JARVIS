@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "CalendarEventDoc": {
+      "title": "CalendarEventDoc",
+      "description": "Compromisso agendado no calendário pessoal do usuário no J.A.R.V.I.S.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do usuário autenticado proprietário do compromisso.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título do compromisso ou prova.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "description": "Data no formato YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "time": {
+          "type": "string",
+          "description": "Horário no formato HH:MM.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5
+        },
+        "location": {
+          "type": "string",
+          "description": "Local ou link opcional.",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "description": "Anotações adicionais opcionais.",
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "description": "Categoria opcional do evento.",
+          "maxLength": 100
+        },
+        "recurrence": {
+          "type": "string",
+          "enum": ["none", "weekly", "daily"],
+          "description": "Frequência de repetição do compromisso."
+        },
+        "recurrenceWeekday": {
+          "type": "integer",
+          "description": "Dia da semana (0=domingo a 6=sábado) para repetição semanal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação definido pelo servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp da última atualização definido pelo servidor."
+        }
+      },
+      "required": ["ownerId", "title", "date", "time", "createdAt", "updatedAt"]
+    },
+    "KnowledgeDocItem": {
+      "title": "KnowledgeDocItem",
+      "description": "Documento, anotação, tabela ou cronograma salvo na Base de Dados Pessoal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do usuário autenticado proprietário do registro.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título do registro.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "type": "string",
+          "enum": ["arquivo", "texto", "tabela", "calendario"],
+          "description": "Categoria do registro."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Nome do arquivo importado, se aplicável.",
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "description": "Conteúdo textual ou tabular do registro.",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "updatedAtLabel": {
+          "type": "string",
+          "description": "Data formatada de exibição em pt-BR.",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação definido pelo servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de atualização definido pelo servidor."
+        }
+      },
+      "required": ["ownerId", "title", "type", "content", "updatedAtLabel", "createdAt", "updatedAt"]
+    },
+    "UserPreferencesDoc": {
+      "title": "UserPreferencesDoc",
+      "description": "Preferências de voz, tom e status dos módulos do J.A.R.V.I.S.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do usuário autenticado.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voiceSettings": {
+          "type": "object",
+          "description": "Configurações de síntese de voz, tom e palma."
+        },
+        "moduleStates": {
+          "type": "object",
+          "description": "Mapa de status e customConfig dos módulos por ID."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de atualização definido pelo servidor."
+        }
+      },
+      "required": ["ownerId", "voiceSettings", "moduleStates", "updatedAt"]
+    },
+    "ExamGradeDoc": {
+      "title": "ExamGradeDoc",
+      "description": "Tabela de notas de provas, trabalhos e atividades acadêmicas de uma disciplina com cálculo de total.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do usuário autenticado proprietário da tabela.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Nome da disciplina ou avaliação.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "period": {
+          "type": "string",
+          "description": "Período letivo opcional (ex: 1º Bimestre).",
+          "maxLength": 100
+        },
+        "calculationMode": {
+          "type": "string",
+          "enum": ["sum", "average", "weighted"],
+          "description": "Modo principal de cálculo (soma total, média simples ou média ponderada)."
+        },
+        "passingGrade": {
+          "type": "number",
+          "description": "Nota mínima de aprovação opcional."
+        },
+        "sourceFileName": {
+          "type": "string",
+          "description": "Nome do arquivo anexado de origem, se houver.",
+          "maxLength": 200
+        },
+        "items": {
+          "type": "array",
+          "description": "Lista de provas, trabalhos e atividades com suas respectivas notas e pesos."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação definido pelo servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de atualização definido pelo servidor."
+        }
+      },
+      "required": ["ownerId", "subject", "calculationMode", "items", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/events/{eventId}": {
+      "schema": "CalendarEventDoc",
+      "description": "Eventos e compromissos do calendário pessoal de cada usuário."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": "KnowledgeDocItem",
+      "description": "Documentos, tabelas e anotações pessoais de cada usuário."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": "UserPreferencesDoc",
+      "description": "Preferências de voz e módulos do usuário (documento 'config')."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": "ExamGradeDoc",
+      "description": "Tabelas de notas de provas e trabalhos de cada usuário."
+    }
+  }
+}

@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCalendarEvent(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'date', 'time', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'date', 'time', 'location', 'notes', 'category', 'recurrence', 'recurrenceWeekday', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.date is string &&
+        data.date.size() == 10 &&
+        data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.time is string &&
+        data.time.size() == 5 &&
+        data.time.matches('^\\d{2}:\\d{2}$') &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 300)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
+        (!('recurrence' in data) || (data.recurrence is string && data.recurrence.size() <= 20 && data.recurrence in ['none', 'weekly', 'daily'])) &&
+        (!('recurrenceWeekday' in data) || (data.recurrenceWeekday is int && data.recurrenceWeekday >= 0 && data.recurrenceWeekday <= 6)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKnowledgeDoc(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'type', 'content', 'updatedAtLabel', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'type', 'fileName', 'content', 'updatedAtLabel', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.type is string &&
+        data.type.size() <= 20 &&
+        data.type in ['arquivo', 'texto', 'tabela', 'calendario'] &&
+        (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 200)) &&
+        data.content is string &&
+        data.content.size() >= 1 &&
+        data.content.size() <= 20000 &&
+        data.updatedAtLabel is string &&
+        data.updatedAtLabel.size() >= 1 &&
+        data.updatedAtLabel.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll(['ownerId', 'voiceSettings', 'moduleStates', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'voiceSettings', 'moduleStates', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.voiceSettings is map &&
+        data.voiceSettings.keys().size() <= 15 &&
+        data.moduleStates is map &&
+        data.moduleStates.keys().size() <= 20 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExamGradeDoc(data, userId) {
+      return data.keys().hasAll(['ownerId', 'subject', 'calculationMode', 'items', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'subject', 'period', 'calculationMode', 'passingGrade', 'sourceFileName', 'items', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.subject is string &&
+        data.subject.size() >= 1 &&
+        data.subject.size() <= 200 &&
+        (!('period' in data) || (data.period is string && data.period.size() <= 100)) &&
+        data.calculationMode is string &&
+        data.calculationMode.size() <= 20 &&
+        data.calculationMode in ['sum', 'average', 'weighted'] &&
+        (!('passingGrade' in data) || ((data.passingGrade is int || data.passingGrade is float) && data.passingGrade >= 0 && data.passingGrade <= 10000)) &&
+        (!('sourceFileName' in data) || (data.sourceFileName is string && data.sourceFileName.size() <= 200)) &&
+        data.items is list &&
+        data.items.size() <= 100 &&
+        (data.items.size() == 0 || (
+          data.items[0] is map &&
+          data.items[0].name is string &&
+          data.items[0].name.size() >= 1 &&
+          data.items[0].name.size() <= 200 &&
+          (data.items[0].score is int || data.items[0].score is float)
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/events/{eventId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(eventId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(eventId) &&
+        isValidCalendarEvent(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(eventId) &&
+        isValidCalendarEvent(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'time', 'location', 'notes', 'category', 'recurrence', 'recurrenceWeekday', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(eventId);
+    }
+
+    match /users/{userId}/documents/{docId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        isValidKnowledgeDoc(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        isValidKnowledgeDoc(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'fileName', 'content', 'updatedAtLabel', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(prefId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        prefId == 'config' &&
+        isValidPreferences(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        prefId == 'config' &&
+        isValidPreferences(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['voiceSettings', 'moduleStates', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(prefId);
+    }
+
+    match /users/{userId}/exams/{examId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(examId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(examId) &&
+        isValidExamGradeDoc(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(examId) &&
+        isValidExamGradeDoc(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'period', 'calculationMode', 'passingGrade', 'sourceFileName', 'items', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(examId);
+    }
+  }
+}
